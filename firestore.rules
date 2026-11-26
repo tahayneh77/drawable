@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Drawable Group — Firestore security rules
+//
+// Admin access = a signed-in user whose UID has a document at /admins/{uid}.
+// Create that document by hand in the Firebase console (the /admin login screen
+// shows your UID after you sign in). This stops anyone who self-registers via the
+// Auth API from editing content.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidString(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    // Admin allowlist — readable only by the user it describes, never writable from clients.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Single site configuration document (siteConfig/main).
+    match /siteConfig/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Portfolio items: the public can read published items only.
+    match /portfolioItems/{itemId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Contact inquiries: anyone may submit a well-formed inquiry; only admins can read/manage.
+    match /inquiries/{inquiryId} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'topic', 'message', 'status', 'createdAt', 'source'])
+        && isValidString(request.resource.data.name, 2, 120)
+        && isValidString(request.resource.data.email, 5, 200)
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && isValidString(request.resource.data.topic, 1, 120)
+        && isValidString(request.resource.data.message, 10, 5000)
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
