@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { describeError, fetchSiteConfig, getDataMode, saveSiteConfig } from '../../lib/storage';
 import { defaultSiteConfig } from '../../data/seedData';
-import type { LinkItem, MetaPair, Pillar, SiteConfig } from '../../types/cms';
+import type { FaqItem, FrameworkTerm, LinkItem, MapArea, MetaPair, Phase, Pillar, ServiceTier, SiteConfig, Testimonial, TypeCard } from '../../types/cms';
 import { AssetPicker, Field, ImagePathInput, ListEditor, Notice, Panel, TextArea, TextInput, formatDate } from './ui';
 
 function LinkFields({ value, onChange }: { value: LinkItem; onChange: (v: LinkItem) => void }) {
@@ -127,8 +127,11 @@ export default function SiteEditor() {
         <Field label="Eyebrow">
           <TextInput value={config.hero.eyebrow} onChange={(eyebrow) => set('hero', { eyebrow })} />
         </Field>
-        <Field label="Headline" hint="Short and bold — 3 to 8 words works best.">
+        <Field label="Headline" hint="Short and bold. Wrap words in *asterisks* to show them in the accent style — this works in every section title.">
           <TextArea rows={2} value={config.hero.headline} onChange={(headline) => set('hero', { headline })} className="text-lg font-semibold" />
+        </Field>
+        <Field label="Showcase item ID" hint="The project shown beside the headline. Leave empty to use the latest featured item.">
+          <TextInput value={config.hero.showcaseItemId} onChange={(showcaseItemId) => set('hero', { showcaseItemId: showcaseItemId.trim() })} placeholder="dg-proj-001-oxfordshire-residence-extension" className="font-mono text-xs" />
         </Field>
         <Field label="Positioning summary">
           <TextArea rows={3} value={config.hero.summary} onChange={(summary) => set('hero', { summary })} />
@@ -146,7 +149,143 @@ export default function SiteEditor() {
         </Field>
       </Panel>
 
-      <Panel number="D" title="Approach · 01 / 02 / 03 pillars">
+      <Panel number="C2" title="The Issue · thesis callout">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Eyebrow">
+            <TextInput value={config.thesis.eyebrow} onChange={(eyebrow) => set('thesis', { eyebrow })} />
+          </Field>
+          <Field label="Title">
+            <TextInput value={config.thesis.title} onChange={(title) => set('thesis', { title })} />
+          </Field>
+        </div>
+        <Field label="Narrative">
+          <TextArea rows={4} value={config.thesis.body} onChange={(body) => set('thesis', { body })} />
+        </Field>
+        <Field label="Callout" hint='Optional "Term: explanation" — the part before the colon is highlighted.'>
+          <TextArea rows={2} value={config.thesis.callout} onChange={(callout) => set('thesis', { callout })} />
+        </Field>
+        <Field label="CTA">
+          <LinkFields value={config.thesis.cta} onChange={(cta) => set('thesis', { cta })} />
+        </Field>
+      </Panel>
+
+      <Panel number="C3" title="What's in your set · interactive framework" description="Three tabs: tappable terms, a clickable radial map, and a phased roadmap strip.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Eyebrow">
+            <TextInput value={config.framework.eyebrow} onChange={(eyebrow) => set('framework', { eyebrow })} />
+          </Field>
+          <Field label="Title">
+            <TextInput value={config.framework.title} onChange={(title) => set('framework', { title })} />
+          </Field>
+        </div>
+        <Field label="Intro">
+          <TextArea rows={2} value={config.framework.intro} onChange={(intro) => set('framework', { intro })} />
+        </Field>
+
+        <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+          <Field label="Tab 1 · title">
+            <TextInput value={config.framework.termsTitle} onChange={(termsTitle) => set('framework', { termsTitle })} />
+          </Field>
+          <Field label="Tab 1 · helper text">
+            <TextInput value={config.framework.termsIntro} onChange={(termsIntro) => set('framework', { termsIntro })} />
+          </Field>
+        </div>
+        <ListEditor<FrameworkTerm>
+          items={config.framework.terms}
+          onChange={(terms) => set('framework', { terms })}
+          create={() => ({ name: '', value: '', description: '', example: '' })}
+          addLabel="Add term"
+          render={(t, update) => (
+            <div className="space-y-2">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <TextInput value={t.name} onChange={(name) => update({ name })} placeholder="Term (e.g. Site Plan)" />
+                <TextInput value={t.value} onChange={(value) => update({ value })} placeholder="Value (e.g. A-100)" />
+              </div>
+              <TextArea rows={2} value={t.description} onChange={(description) => update({ description })} placeholder="Explanation" />
+              <TextInput value={t.example} onChange={(example) => update({ example })} placeholder="Example / metric" />
+            </div>
+          )}
+        />
+
+        <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+          <Field label="Tab 2 · title">
+            <TextInput value={config.framework.mapTitle} onChange={(mapTitle) => set('framework', { mapTitle })} />
+          </Field>
+          <Field label="Tab 2 · helper text">
+            <TextInput value={config.framework.mapIntro} onChange={(mapIntro) => set('framework', { mapIntro })} />
+          </Field>
+        </div>
+        <ListEditor<MapArea>
+          items={config.framework.mapAreas}
+          onChange={(mapAreas) => set('framework', { mapAreas })}
+          create={() => ({ name: '', description: '', score: 3 })}
+          addLabel="Add map area (3+ needed)"
+          render={(a, update) => (
+            <div className="space-y-2">
+              <div className="grid gap-2 sm:grid-cols-[1fr_110px]">
+                <TextInput value={a.name} onChange={(name) => update({ name })} placeholder="Area name" />
+                <TextInput type="number" min={1} max={5} value={String(a.score)} onChange={(v) => update({ score: Math.max(1, Math.min(5, Number(v) || 1)) })} placeholder="1–5" />
+              </div>
+              <TextArea rows={2} value={a.description} onChange={(description) => update({ description })} placeholder="What this area means" />
+            </div>
+          )}
+        />
+
+        <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+          <Field label="Tab 3 · title">
+            <TextInput value={config.framework.phasesTitle} onChange={(phasesTitle) => set('framework', { phasesTitle })} />
+          </Field>
+          <Field label="Tab 3 · helper text">
+            <TextInput value={config.framework.phasesIntro} onChange={(phasesIntro) => set('framework', { phasesIntro })} />
+          </Field>
+        </div>
+        <ListEditor<Phase>
+          items={config.framework.phases}
+          onChange={(phases) => set('framework', { phases })}
+          create={() => ({ code: `P${config.framework.phases.length + 1}`, title: '', description: '' })}
+          addLabel="Add phase"
+          render={(p, update) => (
+            <div className="space-y-2">
+              <div className="grid gap-2 sm:grid-cols-[90px_1fr]">
+                <TextInput value={p.code} onChange={(code) => update({ code })} placeholder="P1" className="font-mono" />
+                <TextInput value={p.title} onChange={(title) => update({ title })} placeholder="Phase title" />
+              </div>
+              <TextArea rows={2} value={p.description} onChange={(description) => update({ description })} placeholder="Description" />
+            </div>
+          )}
+        />
+      </Panel>
+
+      <Panel number="C4" title="Meet the types · category directory" description="Link each card to /archive?tag=…, ?category=… or ?type=… and the entry count is shown automatically.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Eyebrow">
+            <TextInput value={config.typesSection.eyebrow} onChange={(eyebrow) => set('typesSection', { eyebrow })} />
+          </Field>
+          <Field label="Title">
+            <TextInput value={config.typesSection.title} onChange={(title) => set('typesSection', { title })} />
+          </Field>
+        </div>
+        <Field label="Intro">
+          <TextArea rows={2} value={config.typesSection.intro} onChange={(intro) => set('typesSection', { intro })} />
+        </Field>
+        <ListEditor<TypeCard>
+          items={config.typesSection.items}
+          onChange={(items) => set('typesSection', { items })}
+          create={() => ({ name: '', description: '', href: '' })}
+          addLabel="Add type card"
+          render={(t, update) => (
+            <div className="space-y-2">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <TextInput value={t.name} onChange={(name) => update({ name })} placeholder="Name" />
+                <TextInput value={t.href} onChange={(href) => update({ href })} placeholder="/archive?tag=Extension" className="font-mono text-xs" />
+              </div>
+              <TextArea rows={2} value={t.description} onChange={(description) => update({ description })} placeholder="1–2 line description" />
+            </div>
+          )}
+        />
+      </Panel>
+
+      <Panel number="D" title="How it's built · 01 / 02 / 03 steps">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Eyebrow">
             <TextInput value={config.pillarsSection.eyebrow} onChange={(eyebrow) => set('pillarsSection', { eyebrow })} />
@@ -170,6 +309,110 @@ export default function SiteEditor() {
                 <TextInput value={p.title} onChange={(title) => update({ title })} placeholder="Pillar title" />
               </div>
               <TextArea rows={2} value={p.description} onChange={(description) => update({ description })} placeholder="Description" />
+            </div>
+          )}
+        />
+        <Field label="Stats under the steps">
+          <MetaList items={config.process.stats} onChange={(stats) => set('process', { stats })} addLabel="Add stat" />
+        </Field>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Note">
+            <TextInput value={config.process.note} onChange={(note) => set('process', { note })} />
+          </Field>
+          <Field label="CTA">
+            <LinkFields value={config.process.cta} onChange={(cta) => set('process', { cta })} />
+          </Field>
+        </div>
+      </Panel>
+
+      <Panel number="D2" title="In their words · testimonials" description="Only add real quotes you have permission to share. With no quotes, featured project highlights are shown instead.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Eyebrow">
+            <TextInput value={config.testimonialsSection.eyebrow} onChange={(eyebrow) => set('testimonialsSection', { eyebrow })} />
+          </Field>
+          <Field label="Title">
+            <TextInput value={config.testimonialsSection.title} onChange={(title) => set('testimonialsSection', { title })} />
+          </Field>
+        </div>
+        <Field label="Intro">
+          <TextArea rows={2} value={config.testimonialsSection.intro} onChange={(intro) => set('testimonialsSection', { intro })} />
+        </Field>
+        <ListEditor<Testimonial>
+          items={config.testimonialsSection.items}
+          onChange={(items) => set('testimonialsSection', { items })}
+          create={() => ({ quote: '', name: '', role: '', context: '' })}
+          addLabel="Add testimonial"
+          render={(t, update) => (
+            <div className="space-y-2">
+              <TextArea rows={3} value={t.quote} onChange={(quote) => update({ quote })} placeholder="Quote" />
+              <div className="grid gap-2 sm:grid-cols-3">
+                <TextInput value={t.name} onChange={(name) => update({ name })} placeholder="Name" />
+                <TextInput value={t.role} onChange={(role) => update({ role })} placeholder="Role (e.g. Homeowner)" />
+                <TextInput value={t.context} onChange={(context) => update({ context })} placeholder="Context (e.g. Shared with permission)" />
+              </div>
+            </div>
+          )}
+        />
+      </Panel>
+
+      <Panel number="D3" title="Services · tiers & comparison" description="The comparison table is built from the “includes” lines — use identical wording to line rows up.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Eyebrow">
+            <TextInput value={config.services.eyebrow} onChange={(eyebrow) => set('services', { eyebrow })} />
+          </Field>
+          <Field label="Title">
+            <TextInput value={config.services.title} onChange={(title) => set('services', { title })} />
+          </Field>
+        </div>
+        <Field label="Intro">
+          <TextArea rows={2} value={config.services.intro} onChange={(intro) => set('services', { intro })} />
+        </Field>
+        <ListEditor<ServiceTier>
+          items={config.services.tiers}
+          onChange={(tiers) => set('services', { tiers })}
+          create={() => ({ name: '', tagline: '', priceNote: '', includes: [], ctaLabel: 'Get in touch', highlighted: false })}
+          addLabel="Add tier"
+          render={(t, update) => (
+            <div className="space-y-2">
+              <div className="grid gap-2 sm:grid-cols-3">
+                <TextInput value={t.name} onChange={(name) => update({ name })} placeholder="Tier name" />
+                <TextInput value={t.priceNote} onChange={(priceNote) => update({ priceNote })} placeholder="Price note" />
+                <TextInput value={t.ctaLabel} onChange={(ctaLabel) => update({ ctaLabel })} placeholder="Button label" />
+              </div>
+              <TextInput value={t.tagline} onChange={(tagline) => update({ tagline })} placeholder="Tagline" />
+              <TextArea
+                rows={3}
+                value={t.includes.join('\n')}
+                onChange={(v) => update({ includes: v.split('\n') })}
+                onBlur={() => update({ includes: t.includes.map((x) => x.trim()).filter(Boolean) })}
+                placeholder="Included items, one per line"
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={t.highlighted} onChange={(e) => update({ highlighted: e.target.checked })} /> Highlight this tier
+              </label>
+            </div>
+          )}
+        />
+      </Panel>
+
+      <Panel number="D4" title="Questions · FAQ accordion">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Eyebrow">
+            <TextInput value={config.faq.eyebrow} onChange={(eyebrow) => set('faq', { eyebrow })} />
+          </Field>
+          <Field label="Title">
+            <TextInput value={config.faq.title} onChange={(title) => set('faq', { title })} />
+          </Field>
+        </div>
+        <ListEditor<FaqItem>
+          items={config.faq.items}
+          onChange={(items) => set('faq', { items })}
+          create={() => ({ question: '', answer: '' })}
+          addLabel="Add question"
+          render={(f, update) => (
+            <div className="space-y-2">
+              <TextInput value={f.question} onChange={(question) => update({ question })} placeholder="Question" />
+              <TextArea rows={3} value={f.answer} onChange={(answer) => update({ answer })} placeholder="Answer" />
             </div>
           )}
         />
@@ -223,6 +466,14 @@ export default function SiteEditor() {
         </Field>
         <Field label="Portrait / studio image (optional)">
           <ImagePathInput value={config.about.portraitImage} onChange={(portraitImage) => set('about', { portraitImage })} onBrowse={() => setPickerOpen(true)} placeholder="/assets/studio/portrait.jpg" />
+        </Field>
+        <Field label="Location / context tags" hint="One per line.">
+          <TextArea
+            rows={3}
+            value={config.about.locations.join('\n')}
+            onChange={(v) => set('about', { locations: v.split('\n') })}
+            onBlur={() => set('about', { locations: config.about.locations.map((l) => l.trim()).filter(Boolean) })}
+          />
         </Field>
         <Field label="Stats">
           <MetaList items={config.about.stats} onChange={(stats) => set('about', { stats })} addLabel="Add stat" />

@@ -2,47 +2,46 @@ import { Link } from 'react-router-dom';
 import { useSiteData } from '../../lib/siteData';
 import { SmartLink } from './Navbar';
 
+/** Clean, minimal footer. */
 export default function Footer() {
   const { config, source } = useSiteData();
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-line bg-surface">
-      <div className="container-ed grid gap-10 py-14 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <p className="text-2xl font-semibold tracking-tight">{config.brand.name}</p>
-          <p className="mt-3 max-w-sm text-sm text-muted">{config.footer.note}</p>
+    <footer className="border-t border-line">
+      <div className="container-ed flex flex-col gap-8 py-12 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-sm">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="grid h-7 w-7 place-items-center rounded-full border border-ink/80">
+              <span className="h-2 w-2 rounded-full bg-accent" />
+            </span>
+            <span className="font-semibold uppercase tracking-[0.08em]">{config.brand.name}</span>
+          </Link>
+          <p className="mt-4 text-sm text-muted">{config.footer.note}</p>
         </div>
-        <nav className="md:col-span-4" aria-label="Footer">
-          <p className="eyebrow mb-4">Index</p>
-          <ul className="grid grid-cols-2 gap-2 text-sm">
-            {config.navigation.map((n, i) => (
-              <li key={`${n.href}-${i}`}>
-                <SmartLink href={n.href} className="text-muted hover:text-ink">
-                  <span className="mr-2 font-mono text-[10px]">{String(i + 1).padStart(2, '0')}</span>
-                  {n.label}
-                </SmartLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="md:col-span-3">
-          <p className="eyebrow mb-4">Contact</p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {config.navigation.map((n, i) => (
+            <SmartLink key={`${n.href}-${i}`} href={n.href} className="text-muted hover:text-ink">
+              {n.label}
+            </SmartLink>
+          ))}
+          <Link to="/archive" className="text-muted hover:text-ink">
+            Archive
+          </Link>
           {config.contact.email && (
-            <a href={`mailto:${config.contact.email}`} className="text-sm underline decoration-line underline-offset-4 hover:decoration-ink">
+            <a href={`mailto:${config.contact.email}`} className="text-muted hover:text-ink">
               {config.contact.email}
             </a>
           )}
-          {config.contact.location && <p className="mt-2 text-sm text-muted">{config.contact.location}</p>}
-        </div>
+        </nav>
       </div>
       <div className="border-t border-line">
-        <div className="container-ed flex flex-wrap items-center justify-between gap-3 py-5 font-mono text-[11px] uppercase tracking-wider text-muted">
+        <div className="container-ed flex flex-wrap items-center justify-between gap-3 py-5 text-xs text-muted">
           <span>
             © {year} {config.footer.copyright}
           </span>
           <span className="flex items-center gap-4">
-            {source !== 'firestore' && <span title="Content source">{source === 'local' ? 'Local demo data' : 'Built-in content'}</span>}
+            {source !== 'firestore' && <span className="font-mono uppercase tracking-wider">{source === 'local' ? 'Local demo data' : 'Built-in content'}</span>}
             <Link to="/admin" className="hover:text-ink">
               Studio login
             </Link>

@@ -62,7 +62,64 @@ export interface Pillar {
   description: string;
 }
 
-/** The single `siteConfig/main` document. */
+/** A tappable term in the "What's in your drawing set" strip. */
+export interface FrameworkTerm {
+  name: string;
+  /** Short label shown large, e.g. "A-100" or "Coordinated" */
+  value: string;
+  description: string;
+  /** Example / metric line shown under the description */
+  example: string;
+}
+
+/** A clickable area on the radial map (score 1–5). */
+export interface MapArea {
+  name: string;
+  description: string;
+  score: number;
+}
+
+/** A clickable step in the phased roadmap strip (P1–P6 etc.). */
+export interface Phase {
+  code: string;
+  title: string;
+  description: string;
+}
+
+export interface TypeCard {
+  name: string;
+  description: string;
+  /** Optional link, e.g. /archive?category=… or /archive?tag=… (counts are derived from it) */
+  href: string;
+}
+
+export interface Testimonial {
+  quote: string;
+  name: string;
+  role: string;
+  context: string;
+}
+
+export interface ServiceTier {
+  name: string;
+  tagline: string;
+  priceNote: string;
+  includes: string[];
+  ctaLabel: string;
+  highlighted: boolean;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+/**
+ * The single `siteConfig/main` document.
+ * Section fields added in the redesign are merged onto defaults when read,
+ * so older documents keep working.
+ * Titles may wrap words in *asterisks* to render them in the accent style.
+ */
 export interface SiteConfig {
   brand: {
     name: string;
@@ -77,6 +134,58 @@ export interface SiteConfig {
     primaryCta: LinkItem;
     secondaryCta: LinkItem;
     meta: MetaPair[];
+    /** Item ID shown in the hero showcase ('' = latest featured item) */
+    showcaseItemId: string;
+  };
+  thesis: {
+    eyebrow: string;
+    title: string;
+    body: string;
+    callout: string;
+    cta: LinkItem;
+  };
+  framework: {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    termsTitle: string;
+    termsIntro: string;
+    terms: FrameworkTerm[];
+    mapTitle: string;
+    mapIntro: string;
+    mapAreas: MapArea[];
+    phasesTitle: string;
+    phasesIntro: string;
+    phases: Phase[];
+  };
+  typesSection: {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    items: TypeCard[];
+  };
+  process: {
+    stats: MetaPair[];
+    note: string;
+    cta: LinkItem;
+  };
+  testimonialsSection: {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    /** Leave empty to show project highlights from featured items instead */
+    items: Testimonial[];
+  };
+  services: {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    tiers: ServiceTier[];
+  };
+  faq: {
+    eyebrow: string;
+    title: string;
+    items: FaqItem[];
   };
   pillarsSection: {
     eyebrow: string;
@@ -101,6 +210,8 @@ export interface SiteConfig {
     bio: string;
     portraitImage: string;
     stats: MetaPair[];
+    /** Location / context tags shown above the story */
+    locations: string[];
   };
   contact: {
     eyebrow: string;

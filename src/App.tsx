@@ -4,10 +4,16 @@ import { SiteDataProvider, useSiteData } from './lib/siteData';
 import { isDemoMode, setDemoMode } from './lib/storage';
 import Navbar from './components/public/Navbar';
 import Hero from './components/public/Hero';
+import ThesisSection from './components/public/ThesisSection';
+import FrameworkSection from './components/public/FrameworkSection';
+import TypesDirectory from './components/public/TypesDirectory';
 import PillarsSection from './components/public/PillarsSection';
-import FeaturedWork from './components/public/FeaturedWork';
+import ProofStrip from './components/public/ProofStrip';
 import AboutSection from './components/public/AboutSection';
+import LibrarySection from './components/public/LibrarySection';
+import FaqSection from './components/public/FaqSection';
 import ArchiveExplorer from './components/public/ArchiveExplorer';
+import { Accent } from './components/public/Section';
 import ItemDetailModal from './components/public/ItemDetailModal';
 import ContactSection from './components/public/ContactSection';
 import Footer from './components/public/Footer';
@@ -81,10 +87,25 @@ function PublicLayout() {
 function HomePage() {
   return (
     <>
+      {/* 01 */}
       <Hero />
+      {/* 02 */}
+      <ThesisSection />
+      {/* 03 */}
+      <FrameworkSection />
+      {/* 04 */}
+      <TypesDirectory />
+      {/* 05 */}
       <PillarsSection />
-      <FeaturedWork />
+      {/* 06 */}
+      <ProofStrip />
+      {/* 07 */}
       <AboutSection />
+      {/* 08 */}
+      <LibrarySection />
+      {/* 09 */}
+      <FaqSection />
+      {/* 10 */}
       <ContactSection />
     </>
   );
@@ -95,8 +116,10 @@ function ArchivePage() {
   return (
     <section className="container-ed pb-24 pt-14 sm:pt-20">
       <div className="max-w-3xl animate-fade-up">
-        <p className="eyebrow">{config.archiveSection.eyebrow}</p>
-        <h1 className="display mt-4 text-balance text-4xl leading-[1.02] sm:text-6xl">{config.archiveSection.title}</h1>
+        <p className="kicker">{config.archiveSection.eyebrow}</p>
+        <h1 className="display mt-4 text-balance text-4xl leading-[1.02] sm:text-6xl">
+          <Accent text={config.archiveSection.title} />
+        </h1>
         <p className="mt-5 max-w-2xl text-pretty text-lg text-muted">{config.archiveSection.intro}</p>
       </div>
       <div className="mt-12">

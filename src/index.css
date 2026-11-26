@@ -7,12 +7,12 @@
 /* ------------------------------------------------------------------ */
 @layer base {
   :root {
-    --paper: 246 243 238;
-    --surface: 252 250 246;
-    --ink: 23 22 20;
-    --muted: 107 102 95;
-    --line: 223 217 207;
-    --accent: 168 72 40;
+    --paper: 251 250 247;
+    --surface: 244 242 237;
+    --ink: 22 21 19;
+    --muted: 104 100 94;
+    --line: 226 222 214;
+    --accent: 172 96 50;
     --accent-ink: 255 251 246;
     --success: 46 125 80;
     --danger: 182 48 42;
@@ -51,6 +51,14 @@
 @layer components {
   .container-ed {
     @apply mx-auto w-full max-w-editorial px-4 sm:px-6 lg:px-10;
+  }
+  /* Section kicker: small accent label with a leading rule */
+  .kicker {
+    @apply inline-flex items-center gap-3 text-[13px] font-medium tracking-[0.02em] text-accent;
+  }
+  .kicker::before {
+    content: '';
+    @apply h-px w-6 bg-accent/60;
   }
   .eyebrow {
     @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-muted;

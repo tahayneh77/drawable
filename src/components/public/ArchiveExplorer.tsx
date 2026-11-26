@@ -145,7 +145,7 @@ export default function ArchiveExplorer() {
   return (
     <div ref={topRef} className="scroll-mt-24">
       {/* Search + controls */}
-      <div className="sticky top-16 z-20 -mx-4 border-y border-line bg-paper/90 px-4 py-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+      <div className="sticky top-[76px] z-20 -mx-4 border-y border-line bg-paper/90 px-4 py-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <label className="relative flex-1">
             <span className="sr-only">Search the archive</span>

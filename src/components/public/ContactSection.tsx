@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useSiteData } from '../../lib/siteData';
 import { submitInquiry } from '../../lib/storage';
 import type { InquiryInput } from '../../types/cms';
+import { Accent } from './Section';
 
 type Errors = Partial<Record<keyof InquiryInput, string>>;
 
@@ -66,11 +67,14 @@ export default function ContactSection() {
   const fieldClass = (k: keyof InquiryInput) => `input ${show(k) ? 'input-error' : ''}`;
 
   return (
-    <section id="contact" className="scroll-mt-20">
-      <div className="container-ed grid gap-14 py-20 lg:grid-cols-12 lg:py-28">
+    <section id="contact" className="scroll-mt-24 border-t border-line">
+      <div className="container-ed py-20 sm:py-24 lg:py-32">
+      <div className="grid gap-10 overflow-hidden rounded-[2rem] border border-line bg-surface p-5 sm:p-8 lg:grid-cols-12 lg:gap-14 lg:p-14">
         <div className="lg:col-span-5">
-          <p className="eyebrow">{contact.eyebrow}</p>
-          <h2 className="display mt-4 text-balance text-3xl leading-[1.05] sm:text-5xl">{contact.title}</h2>
+          <p className="kicker">{contact.eyebrow}</p>
+          <h2 className="display mt-4 text-balance text-[2.25rem] leading-[1.02] sm:text-5xl lg:text-[3.5rem]">
+            <Accent text={contact.title} />
+          </h2>
           <p className="mt-5 max-w-md text-pretty text-lg text-muted">{contact.intro}</p>
 
           <dl className="mt-10 divide-y divide-line border-y border-line text-sm">
@@ -112,7 +116,7 @@ export default function ContactSection() {
 
         <div className="lg:col-span-7">
           {state === 'success' ? (
-            <div className="card flex h-full animate-fade-up flex-col justify-center p-8 sm:p-12" role="status">
+            <div className="flex h-full animate-fade-up rounded-3xl border border-line bg-paper flex-col justify-center p-8 sm:p-12" role="status">
               <span className="grid h-12 w-12 place-items-center rounded-full bg-success/15 text-success" aria-hidden>
                 ✓
               </span>
@@ -124,7 +128,7 @@ export default function ContactSection() {
               </button>
             </div>
           ) : (
-            <form noValidate onSubmit={onSubmit} className="card space-y-6 p-6 sm:p-10">
+            <form noValidate onSubmit={onSubmit} className="space-y-6 rounded-3xl border border-line bg-paper p-6 sm:p-10">
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="c-name">
@@ -209,7 +213,7 @@ export default function ContactSection() {
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
                 <p className="text-xs text-muted">We only use your details to reply to this inquiry.</p>
-                <button type="submit" className="btn-primary" disabled={state === 'submitting'}>
+                <button type="submit" className="btn-accent px-6 py-3" disabled={state === 'submitting'}>
                   {state === 'submitting' ? 'Sending…' : 'Send inquiry'}
                   <span aria-hidden>→</span>
                 </button>
@@ -217,6 +221,7 @@ export default function ContactSection() {
             </form>
           )}
         </div>
+      </div>
       </div>
     </section>
   );
