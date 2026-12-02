@@ -8,12 +8,17 @@ import {
   type User,
 } from 'firebase/auth';
 import { app, isFirebaseConfigured } from './firebase';
-import { checkIsAdmin, isDemoMode, setDemoMode } from './storage';
+import { checkIsAdmin, isDemoMode, setDemoMode, type AdminCheck } from './storage';
 
 // Initialised here (not in firebase.ts) so the Auth SDK is only downloaded with /admin.
 const auth = app ? getAuth(app) : null;
 
-export type AdminStatus = 'loading' | 'signed-out' | 'admin' | 'not-admin' | 'demo';
+/**
+ * - not-admin:   signed in, but admins/{uid} is missing or has a role that is not allowed
+ * - check-error: signed in, but the admin check could not run (rules not deployed,
+ *                offline, Firestore not created) — retryable, not a verdict
+ */
+export type AdminStatus = 'loading' | 'signed-out' | 'admin' | 'not-admin' | 'check-error' | 'demo';
 
 /** The local demo preview is offered in dev, when Firebase is unconfigured, or when VITE_ENABLE_DEMO=true. */
 export const demoAllowed =
@@ -22,6 +27,10 @@ export const demoAllowed =
 export interface AdminSession {
   status: AdminStatus;
   user: User | null;
+  /** Why access was refused or could not be checked (for not-admin / check-error). */
+  check: AdminCheck | null;
+  /** Re-run the admin check (e.g. after creating admins/{uid} or deploying rules). */
+  retry: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -32,9 +41,11 @@ export interface AdminSession {
 export function useAdminSession(): AdminSession {
   const [status, setStatus] = useState<AdminStatus>('loading');
   const [user, setUser] = useState<User | null>(null);
+  const [check, setCheck] = useState<AdminCheck | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
+    setCheck(null);
     if (isDemoMode()) {
       setStatus('demo');
       setUser(null);
@@ -45,16 +56,32 @@ export function useAdminSession(): AdminSession {
       return;
     }
     setStatus('loading');
-    return onAuthStateChanged(auth, async (u) => {
+    // Each auth event gets a sequence number so a slow admin check for a previous
+    // user (or one that finishes after sign-out / unmount) can never overwrite state.
+    let seq = 0;
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (u) => {
+      const mine = ++seq;
       setUser(u);
       if (!u) {
+        setCheck(null);
         setStatus('signed-out');
         return;
       }
       setStatus('loading');
-      setStatus((await checkIsAdmin(u.uid)) ? 'admin' : 'not-admin');
+      const result = await checkIsAdmin(u.uid);
+      if (!active || mine !== seq) return;
+      setCheck(result.ok ? null : result);
+      if (result.ok) setStatus('admin');
+      else setStatus(result.reason === 'no-admin-doc' || result.reason === 'invalid-role' ? 'not-admin' : 'check-error');
     });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [version]);
+
+  const retry = useCallback(() => setVersion((v) => v + 1), []);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!auth) throw new Error('Firebase Authentication is not configured.');
@@ -85,7 +112,7 @@ export function useAdminSession(): AdminSession {
     setVersion((v) => v + 1);
   }, []);
 
-  return { status, user, signIn, resetPassword, signOut, enterDemo, exitDemo };
+  return { status, user, check, retry, signIn, resetPassword, signOut, enterDemo, exitDemo };
 }
 
 export function describeAuthError(error: unknown): string {

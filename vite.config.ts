@@ -99,7 +99,8 @@ function drawableAssets(): Plugin {
       if (!fs.existsSync(ASSETS_DIR)) return;
       fs.cpSync(ASSETS_DIR, path.join(outDir, 'assets'), {
         recursive: true,
-        filter: (src) => !path.basename(src).startsWith('.'),
+        // Skip dotfiles and the folder's README/notes so they are not deployed.
+        filter: (src) => !path.basename(src).startsWith('.') && !/\.md$/i.test(src),
       });
     },
   };

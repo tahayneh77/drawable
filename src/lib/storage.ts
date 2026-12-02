@@ -227,13 +227,33 @@ export async function submitInquiry(input: InquiryInput): Promise<string> {
 /* Admin: auth allowlist                                                */
 /* ------------------------------------------------------------------ */
 
-export async function checkIsAdmin(uid: string): Promise<boolean> {
+/** Roles accepted for Studio CMS access. Must match isAdmin() in firestore.rules. */
+export const ADMIN_ROLES = ['owner', 'admin', 'editor'] as const;
+
+export type AdminCheck =
+  | { ok: true; role: string }
+  | { ok: false; reason: 'no-admin-doc' | 'invalid-role' | 'permission-denied' | 'network' | 'unknown'; detail?: string };
+
+/**
+ * Verifies `admins/{uid}`. Distinguishes "not an admin" from "could not check"
+ * (rules not deployed, offline, Firestore not created) so the UI can say which.
+ * A missing `role` field is treated as "owner" (matches the rules).
+ */
+export async function checkIsAdmin(uid: string): Promise<AdminCheck> {
   try {
     const snap = await getDoc(doc(requireDb(), COLLECTIONS.admins, uid));
-    return snap.exists();
+    if (!snap.exists()) return { ok: false, reason: 'no-admin-doc' };
+    const role = String(snap.get('role') ?? 'owner').trim().toLowerCase();
+    if (!(ADMIN_ROLES as readonly string[]).includes(role)) return { ok: false, reason: 'invalid-role', detail: role };
+    return { ok: true, role };
   } catch (error) {
+    const code = (error as { code?: string })?.code ?? '';
     console.warn('[storage] admin check failed', error);
-    return false;
+    if (code === 'permission-denied') return { ok: false, reason: 'permission-denied' };
+    if (code === 'unavailable' || code === 'deadline-exceeded' || /offline/i.test((error as Error)?.message ?? '')) {
+      return { ok: false, reason: 'network' };
+    }
+    return { ok: false, reason: 'unknown', detail: (error as Error)?.message };
   }
 }
 

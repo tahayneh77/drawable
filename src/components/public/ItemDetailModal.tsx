@@ -11,6 +11,8 @@ interface Props {
   item: PortfolioItem | null;
   requestedId: string;
   items: PortfolioItem[];
+  /** True while the archive is still loading, so a deep link does not flash "not available". */
+  loading?: boolean;
   onClose: () => void;
 }
 
@@ -150,8 +152,24 @@ function Gallery({ images, title }: { images: string[]; title: string }) {
   );
 }
 
-export default function ItemDetailModal({ item, requestedId, items, onClose }: Props) {
+export default function ItemDetailModal({ item, requestedId, items, loading = false, onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const t = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      window.prompt('Copy this link:', window.location.href);
+    }
+  };
   const hrefFor = useItemHref();
 
   const handleKey = useCallback(
@@ -209,16 +227,17 @@ export default function ItemDetailModal({ item, requestedId, items, onClose }: P
         {/* Toolbar */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-paper/90 px-4 py-3 backdrop-blur-md sm:px-8">
           <p className="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-            {item ? `${ITEM_TYPE_LABELS[item.type]} · ${item.id}` : 'Not found'}
+            {item ? `${ITEM_TYPE_LABELS[item.type]} · ${item.id}` : loading ? 'Loading…' : 'Not found'}
           </p>
           <div className="flex items-center gap-2">
             {item && (
               <button
                 className="btn-ghost btn-sm hidden sm:inline-flex"
-                onClick={() => void navigator.clipboard?.writeText(window.location.href)}
+                onClick={() => void copyLink()}
                 title="Copy link to this entry"
+                aria-live="polite"
               >
-                Copy link
+                {copied ? 'Copied ✓' : 'Copy link'}
               </button>
             )}
             <button onClick={onClose} className="btn-outline btn-sm" aria-label="Close">
@@ -227,7 +246,11 @@ export default function ItemDetailModal({ item, requestedId, items, onClose }: P
           </div>
         </div>
 
-        {!item ? (
+        {!item && loading ? (
+          <div className="px-6 py-24 text-center sm:px-10">
+            <p className="eyebrow">Loading entry…</p>
+          </div>
+        ) : !item ? (
           <div className="px-6 py-24 text-center sm:px-10">
             <p className="display text-3xl">This entry is not available.</p>
             <p className="mt-3 text-muted">It may be a draft or may have been removed from the archive.</p>

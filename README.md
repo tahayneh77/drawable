@@ -32,13 +32,21 @@ assets/projects/dg-proj-001/a03-proposed-site-plan.jpg
 1. **Firestore:** Firebase console → Build → Firestore Database → *Create database* (production mode).
 2. **Auth:** Build → Authentication → *Sign-in method* → enable **Email/Password**, then *Users* → **Add user** (your admin login).
 3. **Admin allowlist:** sign in at `/admin` once — the screen shows your UID. In Firestore create a document
-   `admins/<your-uid>` with any field (e.g. `role: "owner"`). Rules only allow writes from UIDs listed there.
-4. **Deploy rules + site:**
+   `admins/<your-uid>` with the string field `role: "owner"` (allowed roles: `owner`, `admin`, `editor`;
+   a missing `role` counts as `owner`). Rules only allow writes from UIDs listed there with an allowed role.
+   The login screen shows *Copy UID* and *Check again* buttons, and tells you whether access failed because the
+   document is missing, the role is invalid, the rules are not deployed (permission denied) or you are offline.
+4. **Deploy rules + site** (rules must be deployed — the console's default rules deny the admin check):
    ```bash
    npm install -g firebase-tools
    firebase login
-   npm run deploy            # build + firebase deploy (hosting + firestore rules)
+   npm run build
+   firebase deploy --only firestore:rules
+   firebase deploy --only hosting
    ```
+   Hosting serves `index.html` with `Cache-Control: no-cache` and the hashed bundles in `/static` as immutable,
+   so a new deploy is picked up on the next page load. Missing files under `/assets` and `/static` return a real
+   404 instead of the app shell.
 5. In `/admin → Bulk Import → Seed sample content` to write the default site copy and the 13 sample entries (incl. `dg-proj-001`).
 6. Hosting → *Add custom domain* → `drawablegroup.com`.
 

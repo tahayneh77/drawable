@@ -15,6 +15,7 @@ import FaqSection from './components/public/FaqSection';
 import ArchiveExplorer from './components/public/ArchiveExplorer';
 import { Accent } from './components/public/Section';
 import ItemDetailModal from './components/public/ItemDetailModal';
+import ErrorBoundary from './components/ErrorBoundary';
 import ContactSection from './components/public/ContactSection';
 import Footer from './components/public/Footer';
 
@@ -23,17 +24,22 @@ const AdminApp = lazy(() => import('./components/admin/AdminLayout'));
 /* ------------------------------------------------------------------ */
 
 function ScrollManager() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+
+  // New page without a hash: start at the top.
   useEffect(() => {
-    if (hash) {
-      const id = decodeURIComponent(hash.slice(1));
-      // Wait a frame so the target section is rendered.
-      const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-      return () => window.clearTimeout(t);
-    }
-    window.scrollTo({ top: 0 });
-    return undefined;
-  }, [pathname, hash]);
+    if (!window.location.hash) window.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  // Hash target: keyed on location.key so clicking the same "#section" link again still scrolls.
+  useEffect(() => {
+    if (!hash) return undefined;
+    const id = decodeURIComponent(hash.slice(1));
+    // Wait a frame so the target section is rendered.
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    return () => window.clearTimeout(t);
+  }, [hash, key]);
+
   return null;
 }
 
@@ -60,7 +66,7 @@ function DemoBanner() {
 }
 
 function PublicLayout() {
-  const { items } = useSiteData();
+  const { items, loading } = useSiteData();
   const [params, setParams] = useSearchParams();
   const openId = params.get('item');
   const openItem = openId ? items.find((i) => i.id === openId) ?? null : null;
@@ -76,10 +82,12 @@ function PublicLayout() {
       <DemoBanner />
       <Navbar />
       <main className="flex-1">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <Footer />
-      {openId && <ItemDetailModal item={openItem} requestedId={openId} items={items} onClose={close} />}
+      {openId && <ItemDetailModal item={openItem} requestedId={openId} items={items} loading={loading} onClose={close} />}
     </div>
   );
 }
@@ -162,6 +170,7 @@ export default function App() {
         <Route
           path="admin/*"
           element={
+            <ErrorBoundary area="Studio CMS">
             <Suspense
               fallback={
                 <div className="grid min-h-screen place-items-center">
@@ -171,6 +180,7 @@ export default function App() {
             >
               <AdminApp />
             </Suspense>
+            </ErrorBoundary>
           }
         />
       </Routes>

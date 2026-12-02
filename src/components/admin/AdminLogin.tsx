@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { isFirebaseConfigured, firebaseConfig } from '../../lib/firebase';
 import { demoAllowed, describeAuthError, type AdminSession } from '../../lib/useAdminSession';
 import { Notice } from './ui';
+import { ADMIN_ROLES } from '../../lib/storage';
 
 export default function AdminLogin({ session }: { session: AdminSession }) {
   const [email, setEmail] = useState('');
@@ -45,6 +46,36 @@ export default function AdminLogin({ session }: { session: AdminSession }) {
   };
 
   const notAdmin = session.status === 'not-admin';
+  const checkError = session.status === 'check-error';
+  const uid = session.user?.uid ?? '';
+
+  const accessHelp = (() => {
+    const c = session.check;
+    if (!c || c.ok) return '';
+    switch (c.reason) {
+      case 'no-admin-doc':
+        return `In the Firebase console → Firestore, create a document at admins/${uid} with the field role: "owner", then click “Check again”.`;
+      case 'invalid-role':
+        return `admins/${uid} has role "${c.detail ?? ''}". Allowed roles are ${ADMIN_ROLES.join(', ')} — update the field, then click “Check again”.`;
+      case 'permission-denied':
+        return 'Firestore refused the check. Deploy the security rules from this project (firebase deploy --only firestore:rules), make sure admins/' + uid + ' exists, then click “Check again”.';
+      case 'network':
+        return 'Firestore could not be reached (offline, or the database has not been created yet). Check your connection and click “Check again”.';
+      default:
+        return `Unexpected error while checking access${c.detail ? `: ${c.detail}` : ''}.`;
+    }
+  })();
+
+  const [copied, setCopied] = useState(false);
+  const copyUid = async () => {
+    try {
+      await navigator.clipboard.writeText(uid);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -74,19 +105,26 @@ export default function AdminLogin({ session }: { session: AdminSession }) {
           <h2 className="display mt-3 text-3xl">Sign in</h2>
           <p className="mt-2 text-sm text-muted">Use the email & password account created in Firebase Authentication.</p>
 
-          {notAdmin && session.user && (
+          {(notAdmin || checkError) && session.user && (
             <div className="mt-6">
-              <Notice tone="warn">
-                <p className="font-medium">Signed in as {session.user.email}, but this account is not an admin yet.</p>
-                <p className="mt-2 text-xs leading-relaxed">
-                  In the Firebase console → Firestore, create a document at <code className="font-mono">admins/{session.user.uid}</code> (any field, e.g. <code className="font-mono">role: "owner"</code>), then reload.
+              <Notice tone={checkError ? 'error' : 'warn'}>
+                <p className="font-medium">
+                  Signed in as {session.user.email}
+                  {notAdmin ? ', but this account does not have Studio access.' : ', but access could not be verified.'}
                 </p>
-                <button className="mt-3 text-xs underline underline-offset-4" onClick={() => void navigator.clipboard?.writeText(session.user?.uid ?? '')}>
-                  Copy UID
-                </button>
-                <button className="ml-4 mt-3 text-xs underline underline-offset-4" onClick={() => void session.signOut()}>
-                  Sign out
-                </button>
+                <p className="mt-2 text-xs leading-relaxed">{accessHelp}</p>
+                <p className="mt-2 break-all font-mono text-[11px] opacity-80">UID: {session.user.uid}</p>
+                <div className="mt-3 flex flex-wrap gap-4 text-xs">
+                  <button className="underline underline-offset-4" onClick={() => void copyUid()}>
+                    {copied ? 'Copied ✓' : 'Copy UID'}
+                  </button>
+                  <button className="underline underline-offset-4" onClick={session.retry}>
+                    Check again
+                  </button>
+                  <button className="underline underline-offset-4" onClick={() => void session.signOut()}>
+                    Sign out
+                  </button>
+                </div>
               </Notice>
             </div>
           )}

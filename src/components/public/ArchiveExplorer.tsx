@@ -53,7 +53,8 @@ export default function ArchiveExplorer() {
   useEffect(() => setQInput(q), [q]);
 
   const update = (mutate: (p: URLSearchParams) => void, resetPage = true) => {
-    const next = new URLSearchParams(params);
+    // Read the live URL, not the render-time `params`, so debounced and back-to-back updates never drop each other's changes.
+    const next = new URLSearchParams(window.location.search);
     mutate(next);
     if (resetPage) next.delete('page');
     setParams(next, { replace: true, preventScrollReset: true });

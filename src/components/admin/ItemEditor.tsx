@@ -20,7 +20,7 @@ type PickerTarget = { kind: 'cover' } | { kind: 'gallery' } | null;
 
 export default function ItemEditor({ initial, isNew, existingIds, knownPaths, categories, onClose, onSaved }: Props) {
   const [item, setItem] = useState<PortfolioItem>(initial);
-  const [idTouched, setIdTouched] = useState(!isNew);
+  const [idTouched, setIdTouched] = useState(!isNew || initial.id.trim() !== ''); // keep a preset ID (e.g. duplicates) instead of regenerating it
   const [tagsText, setTagsText] = useState(initial.tags.join(', '));
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [preview, setPreview] = useState(false);

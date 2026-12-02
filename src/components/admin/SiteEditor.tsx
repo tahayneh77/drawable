@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { describeError, fetchSiteConfig, getDataMode, saveSiteConfig } from '../../lib/storage';
 import { defaultSiteConfig } from '../../data/seedData';
+import { setUnsavedChanges } from '../../lib/unsavedChanges';
 import type { FaqItem, FrameworkTerm, LinkItem, MapArea, MetaPair, Phase, Pillar, ServiceTier, SiteConfig, Testimonial, TypeCard } from '../../types/cms';
 import { AssetPicker, Field, ImagePathInput, ListEditor, Notice, Panel, TextArea, TextInput, formatDate } from './ui';
 
@@ -51,9 +52,18 @@ export default function SiteEditor() {
 
   const dirty = config !== null && JSON.stringify(config) !== saved;
 
+  // Guard in-app navigation (sidebar, sign-out) and reloads while there are unsaved edits.
+  useEffect(() => {
+    setUnsavedChanges(dirty);
+  }, [dirty]);
+  useEffect(() => () => setUnsavedChanges(false), []);
+
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) e.preventDefault();
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);

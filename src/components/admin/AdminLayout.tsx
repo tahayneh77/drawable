@@ -1,21 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAdminSession, type AdminSession } from '../../lib/useAdminSession';
 import { fetchAllItems, fetchInquiries, getDataMode, resetLocalDemoData } from '../../lib/storage';
 import { firebaseConfig } from '../../lib/firebase';
 import { useTheme } from '../../lib/theme';
+import { confirmDiscardChanges } from '../../lib/unsavedChanges';
 import AdminLogin from './AdminLogin';
 import SiteEditor from './SiteEditor';
 import ArchiveManager from './ArchiveManager';
 import BulkImporter from './BulkImporter';
 import InquiryInbox from './InquiryInbox';
 
+/**
+ * Admin routes use ROOT-RELATIVE paths on purpose.
+ * With the v7_relativeSplatPath future flag (main.tsx), a relative link such as
+ * "archive" rendered inside the `admin/*` splat route resolves against the full
+ * current URL (/admin/site → /admin/site/archive). That, combined with a relative
+ * <Navigate to="site"> fallback, produced endlessly growing URLs like
+ * /admin/site/import/site/site/site/…  Absolute paths make every link and
+ * redirect independent of where you are.
+ */
+export const ADMIN_BASE = '/admin';
 const NAV = [
-  { to: 'site', label: 'Site Content', n: '01' },
-  { to: 'archive', label: 'Portfolio & Articles', n: '02' },
-  { to: 'import', label: 'Bulk Import', n: '03' },
-  { to: 'inbox', label: 'Inquiry Inbox', n: '04' },
+  { to: `${ADMIN_BASE}/site`, label: 'Site Content', n: '01' },
+  { to: `${ADMIN_BASE}/archive`, label: 'Portfolio & Articles', n: '02' },
+  { to: `${ADMIN_BASE}/import`, label: 'Bulk Import', n: '03' },
+  { to: `${ADMIN_BASE}/inbox`, label: 'Inquiry Inbox', n: '04' },
 ];
+
+function AdminNotFound() {
+  const { pathname } = useLocation();
+  return (
+    <div className="card p-8">
+      <p className="eyebrow">404 · Studio CMS</p>
+      <h1 className="display mt-2 text-3xl">This page does not exist.</h1>
+      <p className="mt-2 break-all font-mono text-xs text-muted">{pathname}</p>
+      <Link to={`${ADMIN_BASE}/site`} className="btn-primary btn-sm mt-6">
+        Go to Site Content
+      </Link>
+    </div>
+  );
+}
 
 function Shell({ session }: { session: AdminSession }) {
   const [mobileNav, setMobileNav] = useState(false);
@@ -66,7 +91,13 @@ function Shell({ session }: { session: AdminSession }) {
             <NavLink
               key={n.to}
               to={n.to}
-              onClick={() => setMobileNav(false)}
+              onClick={(e) => {
+                if (!confirmDiscardChanges()) {
+                  e.preventDefault();
+                  return;
+                }
+                setMobileNav(false);
+              }}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${isActive ? 'bg-ink text-paper' : 'text-muted hover:bg-ink/5 hover:text-ink'}`
               }
@@ -90,7 +121,7 @@ function Shell({ session }: { session: AdminSession }) {
             <button className="btn-ghost btn-sm" onClick={toggleTheme}>
               {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
-            <button className="btn-ghost btn-sm" onClick={() => void session.signOut()}>
+            <button className="btn-ghost btn-sm" onClick={() => confirmDiscardChanges() && void session.signOut()}>
               {mode === 'local' ? 'Exit demo' : 'Sign out'}
             </button>
           </div>
@@ -119,12 +150,12 @@ function Shell({ session }: { session: AdminSession }) {
         </div>
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-12">
           <Routes>
-            <Route index element={<Navigate to="site" replace />} />
+            <Route index element={<Navigate to={`${ADMIN_BASE}/site`} replace />} />
             <Route path="site" element={<SiteEditor />} />
             <Route path="archive" element={<ArchiveManager onChanged={refreshCounts} />} />
             <Route path="import" element={<BulkImporter onChanged={refreshCounts} />} />
             <Route path="inbox" element={<InquiryInbox onChanged={refreshCounts} />} />
-            <Route path="*" element={<Navigate to="site" replace />} />
+            <Route path="*" element={<AdminNotFound />} />
           </Routes>
         </main>
       </div>
