@@ -104,8 +104,8 @@ function Shell({ session }: { session: AdminSession }) {
             >
               <span className="font-mono text-[10px] opacity-60">{n.n}</span>
               <span className="flex-1">{n.label}</span>
-              {n.to === 'archive' && counts && <span className="font-mono text-[10px] opacity-70">{counts.items}</span>}
-              {n.to === 'inbox' && counts && counts.newInquiries > 0 && (
+              {n.to === `${ADMIN_BASE}/archive` && counts && <span className="font-mono text-[10px] opacity-70">{counts.items}</span>}
+              {n.to === `${ADMIN_BASE}/inbox` && counts && counts.newInquiries > 0 && (
                 <span className="rounded-full bg-accent px-1.5 py-0.5 font-mono text-[10px] text-accent-ink">{counts.newInquiries}</span>
               )}
             </NavLink>
